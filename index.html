@@ -1,0 +1,1494 @@
+<!doctype html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>GTK 아침뉴스</title>
+<style>
+  :root {
+    /* Bright, eye-comfortable warm paper palette (high contrast, zero glare) */
+    --ground: #F4F1EA;
+    --card: #FFFEFC;
+    --fill: #EBE6DC;
+    --fill-strong: #E0D9CC;
+    --text: #1A1E24;
+    --quiet: #4A515C;
+    --faint: #6E7682;
+    --key: #1F3A5F;
+    --on-key: #FFFFFF;
+    --weather-bg: linear-gradient(155deg, #E6F0F8 0%, #D9E7F4 100%);
+    --weather-text: #142235;
+    --weather-quiet: #354C68;
+    --weather-fill: rgb(255 255 255 / .68);
+    --weather-fill-strong: rgb(255 255 255 / .88);
+    --weather-track: rgb(20 34 53 / .16);
+    --red: #B42318;
+    --amber: #9A3412;
+    --green: #067647;
+    --blue: #1D4ED8;
+    --violet: #5B21B6;
+    --teal: #0F766E;
+    --bbc: #B80000;
+    --nyt: #111827;
+    --wsj: #1E40AF;
+    --ft: #9A3412;
+    --shadow: 0 10px 30px rgb(26 30 36 / .14);
+    --radius-card: 20px;
+    --radius-inner: 14px;
+    --fs-scale: 1;
+  }
+  body.fs-lg { --fs-scale: 1.12; }
+  body.fs-xl { --fs-scale: 1.24; }
+
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--ground);
+    color: var(--text);
+    font-family: Pretendard, system-ui, -apple-system, sans-serif;
+    font-variant-numeric: tabular-nums;
+    word-break: keep-all;
+    overflow-wrap: break-word;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-font-smoothing: antialiased;
+  }
+  button, input, textarea, select {
+    font-family: inherit;
+    color: inherit;
+  }
+  .glyph {
+    width: 20px;
+    height: 20px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.9;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    flex-shrink: 0;
+  }
+  .wrap {
+    max-width: 980px;
+    margin: 0 auto;
+    padding: 16px 16px calc(96px + env(safe-area-inset-bottom));
+  }
+  header.topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 4px 2px 14px;
+    flex-wrap: wrap;
+  }
+  .brand h1 {
+    margin: 0;
+    font-size: calc(24px * var(--fs-scale));
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    line-height: 1.2;
+    color: var(--text);
+  }
+  .brand p {
+    margin: 3px 0 0;
+    font-size: calc(13px * var(--fs-scale));
+    color: var(--quiet);
+    font-weight: 500;
+  }
+  .top-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .pill-btn, .pill-link {
+    appearance: none;
+    border: 0;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    min-height: 40px;
+    padding: 0 13px;
+    border-radius: 999px;
+    background: var(--card);
+    color: var(--text);
+    font-size: 13px;
+    font-weight: 700;
+    text-decoration: none;
+    cursor: pointer;
+    box-shadow: 0 1px 2px rgb(0 0 0 / .05);
+    transition: transform 120ms ease-out;
+  }
+  .pill-btn:active, .pill-link:active { transform: scale(.96); }
+  .pill-btn.active { background: var(--key); color: var(--on-key); }
+
+  .grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+  @media (min-width: 780px) {
+    .grid.home-grid {
+      grid-template-columns: 370px minmax(0, 1fr);
+      align-items: start;
+    }
+  }
+  .card {
+    background: var(--card);
+    border-radius: var(--radius-card);
+    padding: 20px;
+    min-width: 0;
+    box-shadow: 0 1px 3px rgb(26 30 36 / .04);
+  }
+  /* Soft daylight-sky weather card (bright, eye-friendly, high-contrast dark text) */
+  .weather-hero {
+    background: var(--weather-bg);
+    color: var(--weather-text);
+    border-radius: var(--radius-card);
+    padding: 20px;
+    min-width: 0;
+    box-shadow: 0 1px 3px rgb(20 34 53 / .06);
+  }
+  .wh-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .wh-loc {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: calc(16px * var(--fs-scale));
+    font-weight: 800;
+    color: var(--weather-text);
+  }
+  .wh-loc .glyph { width: 17px; height: 17px; }
+  .wh-sub {
+    margin-top: 3px;
+    font-size: calc(13px * var(--fs-scale));
+    color: var(--weather-quiet);
+    font-weight: 500;
+  }
+  .wh-sun {
+    font-size: calc(12px * var(--fs-scale));
+    color: var(--weather-quiet);
+    text-align: right;
+    line-height: 1.45;
+    font-weight: 600;
+  }
+  .wh-temp-row {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+    margin: 14px 0 8px;
+    flex-wrap: wrap;
+  }
+  .wh-temp {
+    font-size: calc(50px * var(--fs-scale));
+    font-weight: 800;
+    line-height: 1.05;
+    letter-spacing: -0.03em;
+    color: var(--weather-text);
+  }
+  .wh-cond {
+    font-size: calc(16px * var(--fs-scale));
+    font-weight: 700;
+    color: var(--weather-text);
+  }
+  .wh-meta {
+    font-size: calc(14px * var(--fs-scale));
+    color: var(--weather-quiet);
+    line-height: 1.55;
+    font-weight: 500;
+  }
+  .player-box {
+    margin-top: 16px;
+    padding: 13px;
+    border-radius: var(--radius-inner);
+    background: var(--weather-fill);
+  }
+  .news-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    min-width: 0;
+  }
+  .section-kicker {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: calc(12px * var(--fs-scale));
+    font-weight: 800;
+    color: var(--key);
+    background: var(--fill);
+    padding: 4px 10px;
+    border-radius: 999px;
+    margin-bottom: 10px;
+  }
+  .dot.bbc { background: var(--bbc); }
+  .dot.nyt { background: var(--nyt); }
+  .dot.wsj { background: var(--wsj); }
+  .dot.ft { background: var(--ft); }
+  .outlet-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 7px;
+    border-radius: 6px;
+    font-size: calc(11.5px * var(--fs-scale));
+    font-weight: 800;
+    letter-spacing: 0.01em;
+    color: #FFFFFF;
+  }
+  .outlet-badge.bbc { background: var(--bbc); }
+  .outlet-badge.nyt { background: var(--nyt); }
+  .outlet-badge.wsj { background: var(--wsj); }
+  .outlet-badge.ft { background: var(--ft); }
+  .jump-row {
+    display: flex;
+    gap: 8px;
+    margin-top: 2px;
+  }
+  .jump-btn {
+    appearance: none;
+    border: 0;
+    flex: 1;
+    min-height: 40px;
+    border-radius: 12px;
+    background: var(--fill);
+    color: var(--text);
+    font-size: calc(13.5px * var(--fs-scale));
+    font-weight: 700;
+    cursor: pointer;
+    transition: transform 120ms ease-out;
+  }
+  .jump-btn:active { transform: scale(.97); }
+  .player-box.news-player {
+    margin-top: 0;
+    margin-bottom: 0;
+    background: var(--fill);
+  }
+  .player-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .btn-play {
+    appearance: none;
+    border: 0;
+    min-height: 46px;
+    padding: 0 16px;
+    border-radius: 999px;
+    background: var(--key);
+    color: var(--on-key);
+    font-size: calc(14px * var(--fs-scale));
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    cursor: pointer;
+    flex: 1;
+    transition: transform 120ms ease-out;
+  }
+  .btn-play:active { transform: scale(.97); }
+  .btn-speed {
+    appearance: none;
+    border: 0;
+    min-height: 46px;
+    min-width: 58px;
+    padding: 0 10px;
+    border-radius: 999px;
+    background: var(--weather-fill-strong);
+    color: var(--weather-text);
+    font-size: 13px;
+    font-weight: 800;
+    cursor: pointer;
+    transition: transform 120ms ease-out;
+  }
+  .news-player .btn-speed {
+    background: var(--card);
+    color: var(--text);
+  }
+  .btn-speed:active { transform: scale(.97); }
+  .progress-wrap {
+    margin-top: 10px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .progress-bar {
+    flex: 1;
+    height: 7px;
+    border-radius: 999px;
+    background: var(--weather-track);
+    position: relative;
+    cursor: pointer;
+    overflow: hidden;
+  }
+  .news-player .progress-bar {
+    background: rgb(26 30 36 / .14);
+  }
+  .progress-fill {
+    height: 100%;
+    width: 0%;
+    border-radius: 999px;
+    background: var(--key);
+    transition: width 120ms linear;
+  }
+  .progress-time {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--weather-quiet);
+    min-width: 76px;
+    text-align: right;
+  }
+  .news-player .progress-time { color: var(--quiet); }
+  .audio-note {
+    margin-top: 6px;
+    font-size: 12px;
+    color: var(--red);
+    font-weight: 600;
+    display: none;
+  }
+  .wh-hours {
+    margin-top: 14px;
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 6px;
+    text-align: center;
+  }
+  .hour-chip {
+    padding: 9px 4px;
+    border-radius: 12px;
+    background: var(--weather-fill);
+  }
+  .hour-chip .t { font-size: calc(12px * var(--fs-scale)); color: var(--weather-quiet); font-weight: 600; }
+  .hour-chip .v { font-size: calc(15px * var(--fs-scale)); font-weight: 800; color: var(--weather-text); margin-top: 2px; }
+  .hour-chip .p { font-size: calc(11px * var(--fs-scale)); color: var(--weather-quiet); margin-top: 2px; font-weight: 600; }
+  .wh-actions {
+    margin-top: 12px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .btn-loc {
+    appearance: none;
+    border: 0;
+    min-height: 42px;
+    padding: 0 13px;
+    border-radius: 999px;
+    background: var(--weather-fill-strong);
+    color: var(--weather-text);
+    font-size: calc(13px * var(--fs-scale));
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    cursor: pointer;
+    text-decoration: none;
+    transition: transform 120ms ease-out;
+  }
+  .btn-loc .glyph { width: 15px; height: 15px; }
+  .btn-loc:active { transform: scale(.97); }
+  .loc-status {
+    margin-top: 8px;
+    font-size: calc(13px * var(--fs-scale));
+    color: var(--weather-text);
+    line-height: 1.45;
+    font-weight: 500;
+    display: none;
+  }
+  .wh-attr {
+    margin-top: 12px;
+    font-size: 12px;
+    color: var(--weather-quiet);
+  }
+  .wh-attr a {
+    color: var(--weather-text);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+    font-weight: 600;
+  }
+  .sec-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .sec-head h2 {
+    margin: 0;
+    font-size: calc(19px * var(--fs-scale));
+    font-weight: 800;
+    letter-spacing: -0.015em;
+    color: var(--text);
+  }
+  .sec-head .meta {
+    font-size: calc(13px * var(--fs-scale));
+    color: var(--quiet);
+    font-weight: 700;
+  }
+  .chip-row {
+    display: flex;
+    gap: 7px;
+    overflow-x: auto;
+    padding-bottom: 4px;
+    margin-bottom: 12px;
+    scrollbar-width: none;
+  }
+  .chip-row::-webkit-scrollbar { display: none; }
+  .chip {
+    appearance: none;
+    border: 0;
+    min-height: 40px;
+    padding: 0 14px;
+    border-radius: 999px;
+    background: var(--fill);
+    color: var(--quiet);
+    font-size: calc(14px * var(--fs-scale));
+    font-weight: 700;
+    white-space: nowrap;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: transform 120ms ease-out;
+  }
+  .chip:active { transform: scale(.96); }
+  .chip.active {
+    background: var(--key);
+    color: var(--on-key);
+  }
+  .news-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .news-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    width: 100%;
+    text-align: left;
+    appearance: none;
+    border: 0;
+    background: transparent;
+    padding: 14px 12px;
+    border-radius: var(--radius-inner);
+    cursor: pointer;
+    transition: transform 120ms ease-out, background-color 150ms ease-out;
+  }
+  .news-item:hover { background: var(--fill); }
+  .news-item:active { transform: scale(.985); }
+  .news-item.is-read .ni-title { color: var(--faint); font-weight: 600; }
+  .ni-body { flex: 1; min-width: 0; }
+  .ni-meta {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: calc(13px * var(--fs-scale));
+    color: var(--quiet);
+    font-weight: 700;
+    margin-bottom: 5px;
+  }
+  .dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+  .dot.econ { background: var(--blue); }
+  .dot.overseas { background: var(--teal); }
+  .dot.policy { background: var(--green); }
+  .dot.world { background: var(--amber); }
+  .dot.pol { background: var(--red); }
+  .dot.soc { background: var(--violet); }
+  .ni-title {
+    font-size: calc(17px * var(--fs-scale));
+    font-weight: 800;
+    line-height: 1.42;
+    color: var(--text);
+    text-wrap: balance;
+  }
+  .ni-summary {
+    margin-top: 6px;
+    font-size: calc(14px * var(--fs-scale));
+    line-height: 1.55;
+    color: var(--quiet);
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .ni-right {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    padding-top: 2px;
+  }
+  .icon-btn {
+    appearance: none;
+    border: 0;
+    background: transparent;
+    min-width: 40px;
+    min-height: 40px;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--quiet);
+    cursor: pointer;
+    transition: transform 120ms ease-out;
+  }
+  .icon-btn:active { transform: scale(.92); }
+  .icon-btn.saved { color: var(--amber); }
+  .read-tag {
+    font-size: 11px;
+    font-weight: 800;
+    color: var(--green);
+  }
+  .stats-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+  .stat-tile {
+    background: var(--fill);
+    border-radius: var(--radius-inner);
+    padding: 14px 10px;
+    text-align: center;
+  }
+  .stat-tile .num {
+    font-size: calc(24px * var(--fs-scale));
+    font-weight: 800;
+    line-height: 1.1;
+    color: var(--text);
+  }
+  .stat-tile .lbl {
+    margin-top: 4px;
+    font-size: calc(13px * var(--fs-scale));
+    color: var(--quiet);
+    font-weight: 600;
+  }
+  .forecast-list {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .fc-row {
+    display: grid;
+    grid-template-columns: 82px 1fr 52px 96px;
+    align-items: center;
+    gap: 8px;
+    min-height: 48px;
+    padding: 8px 10px;
+    border-radius: var(--radius-inner);
+    font-size: calc(15px * var(--fs-scale));
+  }
+  .fc-row:nth-child(odd) { background: rgb(235 230 220 / .45); }
+  .fc-day { font-weight: 800; color: var(--text); }
+  .fc-cond { color: var(--quiet); font-size: calc(14px * var(--fs-scale)); font-weight: 600; }
+  .fc-pop { color: var(--blue); font-size: calc(13px * var(--fs-scale)); font-weight: 700; text-align: right; }
+  .fc-temp { text-align: right; font-weight: 800; color: var(--text); }
+  .fc-temp .lo { color: var(--quiet); font-weight: 600; }
+  .empty-msg {
+    padding: 28px 12px;
+    text-align: center;
+    font-size: calc(15px * var(--fs-scale));
+    color: var(--quiet);
+    line-height: 1.6;
+    white-space: pre-line;
+  }
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; }
+  nav.bottom-nav {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 20;
+    background: var(--card);
+    padding: 6px 12px calc(8px + env(safe-area-inset-bottom));
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+    box-shadow: 0 -2px 14px rgb(26 30 36 / .07);
+  }
+  .nav-btn {
+    appearance: none;
+    border: 0;
+    background: transparent;
+    color: var(--quiet);
+    min-height: 50px;
+    min-width: 84px;
+    max-width: 170px;
+    flex: 1;
+    border-radius: 14px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: transform 120ms ease-out;
+  }
+  .nav-btn:active { transform: scale(.96); }
+  .nav-btn.active {
+    color: var(--key);
+    background: var(--fill);
+  }
+  .sheet-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgb(20 24 30 / .42);
+    z-index: 50;
+    display: none;
+    align-items: flex-end;
+    justify-content: center;
+  }
+  .sheet-backdrop.open { display: flex; }
+  .sheet {
+    width: 100%;
+    max-width: 680px;
+    max-height: 88vh;
+    overflow-y: auto;
+    background: var(--card);
+    border-radius: 24px 24px 0 0;
+    padding: 22px 22px calc(26px + env(safe-area-inset-bottom));
+    box-shadow: var(--shadow);
+  }
+  .sheet-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+  .sheet-cat {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-size: calc(14px * var(--fs-scale));
+    font-weight: 700;
+    color: var(--quiet);
+  }
+  .sheet h3 {
+    margin: 0 0 12px;
+    font-size: calc(21px * var(--fs-scale));
+    font-weight: 800;
+    line-height: 1.4;
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+    color: var(--text);
+  }
+  .sheet-summary {
+    margin: 0 0 14px;
+    font-size: calc(16px * var(--fs-scale));
+    line-height: 1.65;
+    color: var(--text);
+  }
+  .sheet-points {
+    background: var(--fill);
+    border-radius: var(--radius-inner);
+    padding: 14px 16px;
+    margin-bottom: 16px;
+  }
+  .sheet-points div {
+    font-size: calc(14.5px * var(--fs-scale));
+    line-height: 1.6;
+    color: var(--text);
+    padding: 3px 0;
+    font-weight: 500;
+  }
+  .memo-label {
+    display: block;
+    font-size: calc(13px * var(--fs-scale));
+    font-weight: 700;
+    color: var(--quiet);
+    margin-bottom: 6px;
+  }
+  textarea.memo-box {
+    width: 100%;
+    min-height: 82px;
+    padding: 13px;
+    border: 0;
+    border-radius: var(--radius-inner);
+    background: var(--fill);
+    font-size: calc(15px * var(--fs-scale));
+    line-height: 1.5;
+    color: var(--text);
+    resize: vertical;
+  }
+  textarea.memo-box:focus {
+    outline: 2px solid var(--key);
+    outline-offset: -2px;
+  }
+  .sheet-actions {
+    margin-top: 14px;
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .btn-main, .btn-sub {
+    appearance: none;
+    border: 0;
+    min-height: 46px;
+    padding: 0 16px;
+    border-radius: 999px;
+    font-size: calc(14px * var(--fs-scale));
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    cursor: pointer;
+    text-decoration: none;
+    transition: transform 120ms ease-out;
+    flex: 1;
+    white-space: nowrap;
+  }
+  .btn-main:active, .btn-sub:active { transform: scale(.97); }
+  .btn-main { background: var(--key); color: var(--on-key); }
+  .btn-sub { background: var(--fill); color: var(--text); }
+  .tts-msg {
+    margin-top: 8px;
+    font-size: 13px;
+    color: var(--quiet);
+    line-height: 1.45;
+    display: none;
+  }
+  .attr-plain {
+    margin-top: 14px;
+    font-size: calc(13px * var(--fs-scale));
+    color: var(--quiet);
+    line-height: 1.55;
+  }
+  .attr-plain a { color: var(--text); text-decoration: underline; font-weight: 600; }
+</style>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true">
+  <symbol id="glyph-play" viewBox="0 0 24 24"><polygon points="6 4 20 12 6 20 6 4" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="glyph-pause" viewBox="0 0 24 24"><rect x="6" y="4" width="4" height="16" rx="1" fill="currentColor" stroke="none"/><rect x="14" y="4" width="4" height="16" rx="1" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="glyph-map-pin" viewBox="0 0 24 24"><path d="M12 21s-6-5.3-6-10a6 6 0 1 1 12 0c0 4.7-6 10-6 10z"/><circle cx="12" cy="11" r="2.2"/></symbol>
+  <symbol id="glyph-bookmark" viewBox="0 0 24 24"><path d="M6 4h12a1 1 0 0 1 1 1v15l-7-4-7 4V5a1 1 0 0 1 1-1z"/></symbol>
+  <symbol id="glyph-home" viewBox="0 0 24 24"><path d="m3 11 9-8 9 8"/><path d="M5 10v10h14V10"/></symbol>
+  <symbol id="glyph-cloud" viewBox="0 0 24 24"><path d="M17.5 19H7a4.5 4.5 0 0 1-.8-8.9A5.5 5.5 0 0 1 17 10.5a3.8 3.8 0 0 1 .5 8.5z"/></symbol>
+  <symbol id="glyph-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+  <symbol id="glyph-repeat" viewBox="0 0 24 24"><path d="M17 2l4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></symbol>
+</svg>
+
+<div class="wrap">
+  <header class="topbar">
+    <div class="brand">
+      <h1>GTK 아침뉴스</h1>
+      <p>2027년 1월 1일 금요일 · 아침 업데이트 · 국내 6건 · 해외 8건</p>
+    </div>
+    <div class="top-actions">
+      <button type="button" id="fontBtn" class="pill-btn" aria-label="글자 크기 변경">가 보통</button>
+    </div>
+  </header>
+
+  <section id="tab-home" class="tab-panel active">
+    <div class="grid home-grid">
+      <div class="weather-hero">
+        <div class="wh-top">
+          <div>
+            <div class="wh-loc">
+              <svg class="glyph" aria-hidden="true"><use href="#glyph-map-pin"></use></svg>
+              <span id="locName">답십리동</span>
+            </div>
+            <div class="wh-sub">서울 동대문구 · 07:21 기준</div>
+          </div>
+          <div class="wh-sun">
+            일출 07:46<br>일몰 17:23
+          </div>
+        </div>
+
+        <div class="wh-temp-row">
+          <div class="wh-temp">-13°</div>
+          <div class="wh-cond">맑음 · 체감 -21° (올겨울 최강 한파)</div>
+        </div>
+        <div class="wh-meta">
+          최저 -13° / 최고 -6° · 강수 0% · 바람 19 km/h<br>
+          미세먼지 좋음(PM10 21) · 초미세 좋음(PM2.5 11) · 동대문구 00시
+        </div>
+
+        <div class="player-box">
+          <audio id="weatherAudio" src="weather-briefing.mp3" preload="metadata"></audio>
+          <div class="player-row">
+            <button type="button" id="wPlayBtn" class="btn-play">
+              <svg class="glyph" id="wPlayIcon" style="width:18px;height:18px" aria-hidden="true"><use href="#glyph-play"></use></svg>
+              <span id="wPlayLabel">날씨 예보 소리로 듣기</span>
+            </button>
+            <button type="button" id="wSpeedBtn" class="btn-speed">1.0x</button>
+          </div>
+          <div class="progress-wrap">
+            <div id="wProgressBar" class="progress-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+              <div id="wProgressFill" class="progress-fill"></div>
+            </div>
+            <div id="wProgressTime" class="progress-time">0:00 / 0:38</div>
+          </div>
+          <div id="wAudioNote" class="audio-note"></div>
+        </div>
+
+        <div class="wh-hours">
+          <div class="hour-chip"><div class="t">09시</div><div class="v">-13°</div><div class="p">0%</div></div>
+          <div class="hour-chip"><div class="t">12시</div><div class="v">-8°</div><div class="p">0%</div></div>
+          <div class="hour-chip"><div class="t">15시</div><div class="v">-6°</div><div class="p">0%</div></div>
+          <div class="hour-chip"><div class="t">18시</div><div class="v">-7°</div><div class="p">0%</div></div>
+          <div class="hour-chip"><div class="t">내일</div><div class="v">-10/-4°</div><div class="p">0%</div></div>
+        </div>
+
+        <div class="wh-actions">
+          <button type="button" id="locBtn" class="btn-loc">
+            <svg class="glyph" aria-hidden="true"><use href="#glyph-map-pin"></use></svg>
+            <span>내 현재 위치 확인</span>
+          </button>
+        </div>
+        <div id="locStatus" class="loc-status"></div>
+
+        <div class="wh-attr">
+          <a href="https://developer.apple.com/weatherkit/data-source-attribution/">&#xF8FF; Weather</a> ·
+          <a href="https://www.airkorea.or.kr/">AirKorea · 한국환경공단</a>
+        </div>
+      </div>
+
+      <div class="news-stack">
+        <div class="card">
+          <div class="sec-head" style="margin-bottom:10px">
+            <h2>오늘의 브리핑 듣기</h2>
+            <span class="meta" id="readProgress">0 / 14 읽음</span>
+          </div>
+          <div class="player-box news-player">
+            <audio id="newsAudio" src="news-briefing.mp3" preload="metadata"></audio>
+            <div class="player-row">
+              <button type="button" id="nPlayBtn" class="btn-play">
+                <svg class="glyph" id="nPlayIcon" style="width:18px;height:18px" aria-hidden="true"><use href="#glyph-play"></use></svg>
+                <span id="nPlayLabel">오늘의 뉴스 TTS 읽어주기</span>
+              </button>
+              <button type="button" id="nSpeedBtn" class="btn-speed">1.0x</button>
+            </div>
+            <div class="progress-wrap">
+              <div id="nProgressBar" class="progress-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+                <div id="nProgressFill" class="progress-fill"></div>
+              </div>
+              <div id="nProgressTime" class="progress-time">0:00 / 1:20</div>
+            </div>
+            <div id="nAudioNote" class="audio-note"></div>
+          </div>
+          <div class="jump-row">
+            <button type="button" class="jump-btn" onclick="document.getElementById('secDomestic').scrollIntoView({behavior:'smooth',block:'start'})">국내신문 6건</button>
+            <button type="button" class="jump-btn" onclick="document.getElementById('secOverseas').scrollIntoView({behavior:'smooth',block:'start'})">해외신문 8건</button>
+          </div>
+        </div>
+
+        <div class="card" id="secDomestic">
+          <div class="sec-head">
+            <h2>국내신문</h2>
+            <span class="meta" id="domProgress">0 / 6 읽음</span>
+          </div>
+          <div class="chip-row" id="domChips"></div>
+          <div class="news-list" id="domList"></div>
+        </div>
+
+        <div class="card" id="secOverseas">
+          <div class="sec-head">
+            <h2>해외신문</h2>
+            <span class="meta" id="ovProgress">0 / 8 읽음</span>
+          </div>
+          <div class="chip-row" id="ovChips"></div>
+          <div class="news-list" id="ovList"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="tab-saved" class="tab-panel">
+    <div class="card">
+      <div class="sec-head">
+        <h2>스크랩 &amp; 읽음 기록</h2>
+        <span class="meta">내 기기에 저장</span>
+      </div>
+      <div class="stats-row">
+        <div class="stat-tile"><div class="num" id="statRead">0</div><div class="lbl">읽은 기사</div></div>
+        <div class="stat-tile"><div class="num" id="statScrap">0</div><div class="lbl">스크랩</div></div>
+        <div class="stat-tile"><div class="num" id="statMemo">0</div><div class="lbl">메모</div></div>
+      </div>
+      <div class="news-list" id="savedList"></div>
+    </div>
+  </section>
+
+  <section id="tab-forecast" class="tab-panel">
+    <div class="card">
+      <div class="sec-head">
+        <h2>답십리동 10일 예보</h2>
+        <span class="meta">2027.01.01 ~ 2027.01.10</span>
+      </div>
+      <div class="forecast-list" id="forecastList"></div>
+      <div class="attr-plain">
+        오늘(1/1 금) 아침 -13°C·체감 -21도로 올겨울 가장 춥고, 낮에도 -6°C에 머물며 바람이 17~19 km/h로 강하게 붑니다. 내일(1/2 토)은 대체로 맑고 -10/-4°C, 모레(1/3 일)는 눈날림(31%)이 예상되며 1/4(월) 41%, 1/6(수) 39%로 눈 소식이 이어집니다.<br>
+        미세먼지 관측은 동대문구 측정소(2.88 km, 2027-01-01 00:00) 기준입니다.<br>
+        <a href="https://developer.apple.com/weatherkit/data-source-attribution/">&#xF8FF; Weather</a> ·
+        <a href="https://www.airkorea.or.kr/">AirKorea · 한국환경공단</a>
+      </div>
+    </div>
+  </section>
+</div>
+
+<nav class="bottom-nav" aria-label="하단 메뉴">
+  <button type="button" class="nav-btn active" data-tab="home">
+    <svg class="glyph" aria-hidden="true"><use href="#glyph-home"></use></svg>
+    <span>홈</span>
+  </button>
+  <button type="button" class="nav-btn" data-tab="saved">
+    <svg class="glyph" aria-hidden="true"><use href="#glyph-bookmark"></use></svg>
+    <span>스크랩</span>
+  </button>
+  <button type="button" class="nav-btn" data-tab="forecast">
+    <svg class="glyph" aria-hidden="true"><use href="#glyph-cloud"></use></svg>
+    <span>주간예보</span>
+  </button>
+</nav>
+
+<div id="sheetBackdrop" class="sheet-backdrop" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+  <div class="sheet">
+    <div class="sheet-head">
+      <div class="sheet-cat"><span id="sheetDot" class="dot"></span><span id="sheetCatText"></span> · <span id="sheetSource"></span></div>
+      <button type="button" id="sheetClose" class="icon-btn" aria-label="닫기">
+        <svg class="glyph" aria-hidden="true"><use href="#glyph-x"></use></svg>
+      </button>
+    </div>
+    <h3 id="sheetTitle"></h3>
+    <p id="sheetSummary" class="sheet-summary"></p>
+    <div id="sheetPoints" class="sheet-points"></div>
+    <div class="sheet-actions" style="margin-top:0;margin-bottom:14px">
+      <button type="button" id="sheetTtsBtn" class="btn-sub">이 기사 읽어주기 (TTS)</button>
+      <button type="button" id="sheetTtsSpeedBtn" class="btn-sub" style="flex:0 0 auto">읽기 속도 1.0x</button>
+    </div>
+    <div id="sheetTtsMsg" class="tts-msg"></div>
+    <label class="memo-label" for="sheetMemo">내 한 줄 메모</label>
+    <textarea id="sheetMemo" class="memo-box" placeholder="기억할 내용이나 생각을 짧게 적어 두세요"></textarea>
+    <div class="sheet-actions">
+      <button type="button" id="sheetScrapBtn" class="btn-sub">스크랩</button>
+      <a id="sheetLink" class="btn-sub" href="https://www.yna.co.kr/" target="_blank" rel="noopener">원문 보기</a>
+      <button type="button" id="sheetReadBtn" class="btn-main">읽음 표시</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const DOM_CATEGORIES = ["전체", "경제·증시", "정책·세금", "국제", "정치·사법", "사회"];
+const OV_OUTLETS = ["전체", "BBC", "NYT", "WSJ", "FT"];
+
+const CAT_DOT = {
+  "경제·증시": "econ",
+  "정책·세금": "policy",
+  "국제": "world",
+  "정치·사법": "pol",
+  "사회": "soc",
+  "BBC": "bbc",
+  "NYT": "nyt",
+  "WSJ": "wsj",
+  "FT": "ft"
+};
+
+const ARTICLES = [
+  // === 국내신문 (6건) ===
+  {"id": "n20270101_01", "section": "domestic", "cat": "경제·증시", "source": "연합뉴스", "date": "2027-01-01", "title": "[5대 금융회장 전망] ① \"4% 성장, AI 투자에 달렸다…코스피 최고 9,000대\"", "summary": "KB·신한·하나·우리·NH농협 5대 금융지주 회장은 신년 인터뷰에서 올해 실질 GDP 성장률을 3.1~4% 안팎으로 전망했습니다. 올해도 반도체 호황이 이어질 것으로 보이지만, 고금리와 소득 양극화로 소비 회복은 더디고 글로벌 AI 투자 속도가 최대 변수로 꼽혔습니다.", "points": ["KB·우리 4% 안팎, 신한·하나 3%대 후반, NH농협 3.1%…한은 전망치(4.1%)에 가장 근접한 곳은 KB·우리", "코스피 전망 KB 5,100~9,000, NH농협 연중 고점 9,000대·연말 7,000대, 하나 4,300~8,000", "최대 위험은 AI 투자 조정…\"지표는 좋은데 체감은 차가운 일종의 착시\" 경고도"], "url": "https://www.yna.co.kr/view/AKR20261231112600002"},
+  {"id": "n20270101_02", "section": "domestic", "cat": "정책·세금", "source": "헤럴드경제", "date": "2026-12-31", "title": "실거주 1주택 종부세 기본공제 14억…전기차 등 국내생산세액공제 신설 [2027 새해 달라지는 것들]", "summary": "2027년 새해부터 총급여 8,000만 원 이하 무주택자의 월세 세액공제 대상 한도가 연 1,400만 원으로 늘고, 프리랜서 원천징수세율은 3.3%에서 2.2%로 낮아집니다. 실거주 1주택자 종부세 기본공제는 14억 원으로 확대되고, 반도체·이차전지·전기차 등 7대 분야 '국내생산세액공제'도 신설됩니다.", "points": ["월세 세액공제 대상 한도 1,000만→1,400만 원…청년은 3년간 17% 공제율로 최대 238만 원", "맞벌이 근로장려금 최대 360만 원…프리랜서 원천징수 3.3%→2.2%, 월 300만 원 소득이면 3만3,000원 늘어", "실거주 1주택 종부세 기본공제 12억→14억 원…수도권 집 팔고 지방 이주 땐 양도세 최대 50% 감면"], "url": "https://biz.heraldcorp.com/article/10985242"},
+  {"id": "n20270101_03", "section": "domestic", "cat": "정치·사법", "source": "연합뉴스", "date": "2027-01-01", "title": "[신년사] 李대통령 \"양극화 극복…'모두의 대통령' 통합·포용정치 앞장\"", "summary": "이재명 대통령은 새해 첫날 신년사에서 'K자형 성장'을 극복하고 함께 도약하는 'K-성장' 시대로 대전환하겠다고 밝혔습니다. 주거·일자리·서민금융 3대 민생 프로젝트를 국정 전면에 배치하고, 전작권 조속 환수와 핵 없는 한반도 논의도 추진하겠다고 했습니다.", "points": ["양극화를 '개인의 노력만으로는 극복할 수 없는 구조적 재난'으로 규정…\"이제 민생 역전의 시간\"", "부동산 감독원 설치·자본시장 정상화·AI 기본 사회·공공기관 지방 이전 등 개혁 과제 제시", "전작권 조속 환수·핵잠수함 핵연료 협상…지난해 선보인 '모두 아이'로 인공지능 주권 확립"], "url": "https://www.yna.co.kr/view/AKR20261231130100001"},
+  {"id": "n20270101_04", "section": "domestic", "cat": "정치·사법", "source": "파이낸셜뉴스(뉴시스)", "date": "2026-12-31", "title": "조희대 탄핵심판, 조기 각하 가능성↓…양측, 연휴에도 준비 매진", "summary": "헌법재판소가 조희대 대법원장 탄핵심판의 첫 변론준비기일(29일)에서 '소추권 남용' 주장에 의문을 나타내면서 본안 심리로 갈 가능성에 무게가 실리고 있습니다. 양측은 연휴에도 대법관 격려금 지급 주체를 놓고 공방을 이어갔습니다.", "points": ["헌재, 6대 소추사유를 세부적으로 추궁…정계선 재판관 \"160여명이 의결했는데 단일한 목적을 가졌다고 인정할 수 있을지\"", "서영교 소추단장 \"감사원이 대법원장 격려금 지급 확인\" 공개…조 측 \"법원행정처 사무, 탄핵사유 아냐\" 반박", "헌재, 1월 5일까지 국회 측 증인신청서 요구…1월 4일 재판관회의, 소추단 1~2일 입장문·3일 간담회 추진"], "url": "https://www.fnnews.com/news/202612311622066444"},
+  {"id": "n20270101_05", "section": "domestic", "cat": "사회", "source": "연합뉴스", "date": "2027-01-01", "title": "[날씨] 서울 체감 '영하23도' 강추위…서쪽 강한 눈", "summary": "새해 첫날 전국에 강한 한파가 찾아왔습니다. 서울 아침 기온이 영하 14도까지 내려가고 대관령은 영하 20도, 제천은 영하 15도까지 떨어지겠으며, 충남 서해안과 호남, 제주 산지에는 시간당 3~5㎝의 강한 눈이 쏟아지겠습니다.", "points": ["해뜰 때 체감 기온 서울 영하 23도, 정동진 영하 20도, 간절곶 영하 17도…해돋이 직전이 가장 추워", "독도 07:26, 부산·울산 07:32, 강릉 07:39, 서울 07:47 일출…서쪽은 구름과 눈·비로 해돋이 어려워", "낮 기온 서울 영하 8도·대전·대구 영하 4도·부산 영하 1도…주말에도 영하 10도 아래 한파 계속"], "url": "https://www.yna.co.kr/view/MYH20270101001000038"},
+  {"id": "n20270101_06", "section": "domestic", "cat": "국제", "source": "연합뉴스", "date": "2027-01-01", "title": "쿠바 이어 이란…힘으로 양보 얻겠단 트럼프 전략 효과 있나", "summary": "도널드 트럼프 미국 대통령이 쿠바 공습에 이어 이란에 대한 대규모 공격 재개까지 검토하면서 연말연시 국제사회의 긴장이 커지고 있습니다. 무력으로 압박해 협상의 유리한 고지를 점하겠다는 전략이지만, 체제가 공고한 국가를 상대로 효과가 있을지 의문이라는 시각도 적지 않습니다.", "points": ["트럼프, 30일 마러라고에서 고위 참모 소집해 이란 대규모 폭격 재개 논의…아직 최종 결정은 안 해", "호르무즈 해협 공격 지속·협상 교착이 배경…NYT \"참모들도 폭격 재개의 실효성을 두고 의견 갈려\"", "쿠바도 지난 28일 공습은 '경고 사격' 성격…스티븐 크롤리 교수 \"이란처럼 쿠바에서도 실패할 것\""], "url": "https://www.yna.co.kr/view/AKR20270101007200071"},
+
+  // === 해외신문 (BBC · NYT · WSJ · FT, 각 2건 = 총 8건) ===
+  {"id": "ov20270101_bbc1", "section": "overseas", "outlet": "BBC", "cat": "BBC", "source": "BBC News", "date": "2026-12-31", "title": "트럼프, 중국산 자동차 미국 판매 금지 법안 서명…최소 2042년까지", "summary": "도널드 트럼프 미국 대통령이 중국산 자동차의 미국 판매를 최소 2042년까지 금지하는 '연결차량안전법'에 서명했습니다. 워싱턴이 수십 년 만에 취한 가장 강력한 자동차 산업 조치로, 같은 날 정제 구리 수입에 15% 관세를 부과하는 포고령도 서명했습니다.", "points": ["'연결차량안전법'은 12월 17일 의회 통과…차량·관련 기술 수입·제조·판매 금지, 상무부가 무기한 연장 가능", "중국산 대형 트럭·버스 규제는 2032년까지 연장…북한·이란·러시아산 차량에도 적용", "정제 구리 관세는 1월 1일 15%로 발효, 1년 뒤 30%로 인상…중국 외교부 \"보호무역주의\" 반발"], "url": "https://www.bbc.com/news/articles/cr622xg3x9z9o"},
+  {"id": "ov20270101_bbc2", "section": "overseas", "outlet": "BBC", "cat": "BBC", "source": "BBC News", "date": "2026-12-31", "title": "카슈미르 구레즈 계곡 눈사태…최소 31명 사망·25명 실종", "summary": "인도령 카슈미르의 구레즈 계곡에 있는 마을이 대형 눈사태에 덮쳐 최소 31명이 숨지고 25명이 실종됐습니다. 오마르 압둘라 주총리는 사망자가 60명 안팎까지 늘 수 있다고 밝혔지만, 폭설과 도로 차단으로 구조대 접근이 어렵습니다.", "points": ["통제선 인접 'GG 셰이크' 마을 주택 다수 매몰…어린이 1명 생존 구조, 계곡 내 233명 대피", "도로 차단·통신 두절·폭설로 헬기 착륙 불가…당국 \"1월 1일 날씨 좋아지면 구조대 도달 기대\"", "최근 잇단 폭설로 잠무·카슈미르·라다크에서 이미 23명 사망…히말라야 전역 추가 폭설 예보"], "url": "https://www.bbc.com/news/articles/cwlyy8dexke3o"},
+  {"id": "ov20270101_nyt1", "section": "overseas", "outlet": "NYT", "cat": "NYT", "source": "New York Times", "date": "2026-12-31", "title": "트럼프, 캐나다산 자동차 관세 35%로 인상…무역전쟁 재점화", "summary": "트럼프 미국 대통령이 캐나다산 승용차와 핵심 자동차 부품 관세를 25%에서 35%로 올리는 포고령에 서명했습니다. 지난 8월 예고했던 50%보다는 낮은 수준으로, 민주당이 의회 장악을 앞두고 관세 철회를 시도하는 가운데 나온 조치입니다.", "points": ["캐나다산 승용차 25%→35%, 핵심 부품도 35%…8월 위협했던 50%에는 못 미쳐", "USMCA 특혜 요건 충족 차량·부품은 미국 외 함량 가치에만 과세…연방관보 공고 후 1주일 내 발효", "캐나다가 2025년 4월부터 미국산 자동차에 25% 보복관세를 매긴 데 대한 맞대응"], "url": "https://www.nytimes.com/2026/12/31/business/trump-canadian-tariffs-cars.html"},
+  {"id": "ov20270101_nyt2", "section": "overseas", "outlet": "NYT", "cat": "NYT", "source": "New York Times", "date": "2026-12-31", "title": "2026년 증시 결산 \"S&P 500 6.1% 상승\"…AI 거래 의심에 휘청", "summary": "뉴욕타임스는 2026년 S&P 500 지수가 6.1% 오르며 한 해를 마쳤지만, 두 주 전 AI 거래에 대한 의구심이 커지며 마이너스 전환 직전까지 갔다고 전했습니다. 연초 투자자들이 당연하게 여겼던 가정 대부분이 한 해 동안 무너졌다고 평가했습니다.", "points": ["S&P 500, 최종 거래일 0.9% 하락에도 연간 6.1% 상승 마감…두 주 전엔 마이너스 전환 위기", "AI 거래 지속성에 대한 의구심이 투자심리를 흔들어…연초 가정 대부분이 한 해 동안 깨져", "고금리 장기화와 10년물 국채금리 5% 돌파가 밸류에이션 부담으로 작용"], "url": "https://www.nytimes.com/2026/12/31/business/stock-market-survival-2026-ai.html"},
+  {"id": "ov20270101_wsj1", "section": "overseas", "outlet": "WSJ", "cat": "WSJ", "source": "Wall Street Journal", "date": "2026-12-31", "title": "뉴욕증시, 이란 긴장에 연말 하락…4거래일 연속 내림세", "summary": "미국 증시가 2026년 마지막 거래일인 31일 이란 재공격 가능성 보도로 유가가 급등하고 추가 금리 인상 우려가 커지면서 하락했습니다. S&P 500과 다우는 각각 0.9%, 나스닥은 1% 가까이 빠지며 4거래일 연속 내림세로 한 해를 마쳤습니다.", "points": ["다우 0.88% 내린 49,520.78, S&P 500 0.90% 내린 7,265.61, 나스닥 0.96% 내린 24,493.17", "브렌트유 7%·WTI 6% 급등…'이란 재공격 검토' 보도에 유가·국채금리 동반 상승", "12월 FOMC 의사록의 매파 기조로 10년물 국채금리 5.20%…2001년 이후 연말 최고 수준"], "url": "https://www.wsj.com/finance/stocks/u-s-stocks-slide-as-rising-iran-tensions-end-year-on-dour-note-46cd863a"},
+  {"id": "ov20270101_wsj2", "section": "overseas", "outlet": "WSJ", "cat": "WSJ", "source": "Wall Street Journal", "date": "2026-12-31", "title": "미국, 정제 구리 수입에 15% 관세…구리값 장중 사상 최대 급등", "summary": "미국이 정제 구리 수입에 깜짝 15% 관세를 부과하면서 구리 가격이 장중 사상 최대폭으로 치솟았습니다. 월스트리트저널은 글로벌 공급 부족 우려가 다시 커지며 구리 선물이 급등했다고 전했습니다.", "points": ["미국, 정제 구리와 구리 합금 수입에 15% 관세 부과…1월 1일 발효, 1년 후 30%로 인상", "관세 발표 직후 구리 선물 장중 사상 최대 상승폭 기록", "'세계 공급 부족' 우려 재점화…연말 원자재 시장의 최대 변수로 부상"], "url": "https://www.wsj.com/finance/commodities-futures/copper-jumps-after-u-s-imposes-new-tariff-ac47ca50"},
+  {"id": "ov20270101_ft1", "section": "overseas", "outlet": "FT", "cat": "FT", "source": "Financial Times", "date": "2026-12-31", "title": "뉴욕증시, 2022년 이후 최악의 한 해…S&P 500 6.1% 상승 그쳐", "summary": "파이낸셜타임스는 2026년 미국 증시가 소폭 상승으로 마감했지만 2022년 이후 가장 부진한 해였다고 보도했습니다. 금리 상승과 AI 지출에 대한 우려가 한 해 내내 이어졌던 랠리를 멈춰 세웠습니다.", "points": ["S&P 500 연간 6.1% 상승, 나스닥 5.4%, 다우 3.0%…3년 연속 두 자릿수 수익률 뒤 첫 한 자릿수", "금리 상승이 주식 밸류에이션 압박…10년물 국채금리 5.20%로 2001년 이후 최고 연말 수준", "AI 설비투자 회수 의구심에 나스닥은 10월 고점 대비 11% 이상 하락"], "url": "https://www.ft.com/content/7c30454e-41ca-47d1-a855-e5093e6a6459"},
+  {"id": "ov20270101_ft2", "section": "overseas", "outlet": "FT", "cat": "FT", "source": "Financial Times", "date": "2026-12-31", "title": "트럼프 '이란 재공격' 검토에 유가·미 국채금리 급등", "summary": "파이낸셜타임스는 트럼프 미국 대통령이 이란에 대한 새로운 공격을 검토한다는 보도에 유가와 미국 국채금리가 함께 뛰었다고 보도했습니다. 중동에서의 긴장이 다시 고조될 수 있다는 우려가 트레이더들을 짓눌렀습니다.", "points": ["브렌트유 7%·WTI 6% 급등…호르무즈 해협 긴장 재고조", "미 10년물 국채금리 5.20%로 14bp 상승…2001년 이후 처음 연말 5% 상회", "이란 외무장관 \"전쟁 준비됐다\"…트럼프는 아직 최종 결정 안 해"], "url": "https://www.ft.com/content/8926a9f4-670c-436a-afd2-c8eab8d94893"}
+];
+
+
+const FORECAST = [
+  {"day": "01/01 금", "cond": "맑음 · 강풍", "pop": "0%", "hi": -6, "lo": -13},
+  {"day": "01/02 토", "cond": "대체로 맑음", "pop": "0%", "hi": -4, "lo": -10},
+  {"day": "01/03 일", "cond": "눈날림", "pop": "31%", "hi": -1, "lo": -12},
+  {"day": "01/04 월", "cond": "눈날림", "pop": "41%", "hi": 0, "lo": -5},
+  {"day": "01/05 화", "cond": "맑음", "pop": "0%", "hi": -2, "lo": -9},
+  {"day": "01/06 수", "cond": "눈", "pop": "39%", "hi": -1, "lo": -8},
+  {"day": "01/07 목", "cond": "맑음", "pop": "0%", "hi": -3, "lo": -10},
+  {"day": "01/08 금", "cond": "대체로 맑음", "pop": "0%", "hi": 0, "lo": -9},
+  {"day": "01/09 토", "cond": "대체로 맑음", "pop": "0%", "hi": 2, "lo": -6},
+  {"day": "01/10 일", "cond": "흐림", "pop": "28%", "hi": 3, "lo": -4}
+];
+
+
+let activeDomCat = "전체";
+let activeOvOutlet = "전체";
+let currentArticle = null;
+const SPEEDS = [0.8, 1, 1.25, 1.5];
+let speedIdx = 1;
+const speedAudios = [];
+const speedButtons = [];
+function fmtSpeed(s) { return (s === 1.25 ? "1.25" : s.toFixed(1)) + "x"; }
+function applySpeed() {
+  const rate = SPEEDS[speedIdx];
+  speedAudios.forEach(a => { a.playbackRate = rate; });
+  speedButtons.forEach(b => { b.textContent = fmtSpeed(rate); });
+  const sb = document.getElementById("sheetTtsSpeedBtn");
+  if (sb) sb.textContent = "읽기 속도 " + fmtSpeed(rate);
+}
+function cycleSpeed() {
+  speedIdx = (speedIdx + 1) % SPEEDS.length;
+  applySpeed();
+}
+const FONT_MODES = [
+  { cls: "", label: "가 보통" },
+  { cls: "fs-lg", label: "가 크게" },
+  { cls: "fs-xl", label: "가 특대" }
+];
+
+function lsGet(k) { try { return localStorage.getItem(k); } catch { return null; } }
+function lsSet(k, v) { try { localStorage.setItem(k, v); } catch {} }
+function lsDel(k) { try { localStorage.removeItem(k); } catch {} }
+
+function isRead(id) { return lsGet("read_" + id) === "1"; }
+function isScrap(id) { return lsGet("scrap_" + id) === "1"; }
+function getMemo(id) { return lsGet("memo_" + id) || ""; }
+
+function fmtTime(sec) {
+  if (!isFinite(sec) || sec < 0) return "0:00";
+  const m = Math.floor(sec / 60);
+  const s = Math.floor(sec % 60);
+  return m + ":" + String(s).padStart(2, "0");
+}
+
+// Font size toggle
+const fontBtn = document.getElementById("fontBtn");
+let fontIdx = parseInt(lsGet("font_idx") || "0", 10);
+if (isNaN(fontIdx) || fontIdx < 0 || fontIdx >= FONT_MODES.length) fontIdx = 0;
+function applyFont() {
+  document.body.classList.remove("fs-lg", "fs-xl");
+  if (FONT_MODES[fontIdx].cls) document.body.classList.add(FONT_MODES[fontIdx].cls);
+  fontBtn.textContent = FONT_MODES[fontIdx].label;
+  fontBtn.classList.toggle("active", fontIdx > 0);
+}
+fontBtn.onclick = () => {
+  fontIdx = (fontIdx + 1) % FONT_MODES.length;
+  lsSet("font_idx", String(fontIdx));
+  applyFont();
+};
+applyFont();
+
+function renderDomChips() {
+  const box = document.getElementById("domChips");
+  box.innerHTML = "";
+  DOM_CATEGORIES.forEach(cat => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "chip" + (activeDomCat === cat ? " active" : "");
+    b.textContent = cat;
+    b.onclick = () => {
+      activeDomCat = cat;
+      renderDomChips();
+      renderNewsLists();
+    };
+    box.appendChild(b);
+  });
+}
+
+function renderOvChips() {
+  const box = document.getElementById("ovChips");
+  box.innerHTML = "";
+  OV_OUTLETS.forEach(outlet => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "chip" + (activeOvOutlet === outlet ? " active" : "");
+    b.textContent = outlet;
+    b.onclick = () => {
+      activeOvOutlet = outlet;
+      renderOvChips();
+      renderNewsLists();
+    };
+    box.appendChild(b);
+  });
+}
+
+function buildNewsRow(a) {
+  const btn = document.createElement("button");
+  btn.type = "button";
+  btn.className = "news-item" + (isRead(a.id) ? " is-read" : "");
+  const dotCls = CAT_DOT[a.cat] || "econ";
+
+  const body = document.createElement("div");
+  body.className = "ni-body";
+
+  const meta = document.createElement("div");
+  meta.className = "ni-meta";
+  if (a.section === "overseas" && a.outlet) {
+    const badge = document.createElement("span");
+    badge.className = "outlet-badge " + dotCls;
+    badge.textContent = a.outlet;
+    const srcSpan = document.createElement("span");
+    srcSpan.textContent = a.source + " · " + a.date.slice(5).replace("-", "/");
+    meta.appendChild(badge);
+    meta.appendChild(srcSpan);
+  } else {
+    meta.innerHTML = '<span class="dot ' + dotCls + '"></span><span></span>';
+    meta.lastChild.textContent = a.cat + " · " + a.source;
+  }
+
+  const title = document.createElement("div");
+  title.className = "ni-title";
+  title.textContent = a.title;
+
+  const sum = document.createElement("div");
+  sum.className = "ni-summary";
+  sum.textContent = a.summary;
+
+  body.appendChild(meta);
+  body.appendChild(title);
+  body.appendChild(sum);
+
+  const right = document.createElement("div");
+  right.className = "ni-right";
+
+  const sBtn = document.createElement("span");
+  sBtn.className = "icon-btn" + (isScrap(a.id) ? " saved" : "");
+  sBtn.innerHTML = '<svg class="glyph" style="width:19px;height:19px" aria-hidden="true"><use href="#glyph-bookmark"></use></svg>';
+  sBtn.onclick = (e) => {
+    e.stopPropagation();
+    if (isScrap(a.id)) lsDel("scrap_" + a.id);
+    else lsSet("scrap_" + a.id, "1");
+    renderAll();
+  };
+  right.appendChild(sBtn);
+
+  if (isRead(a.id)) {
+    const rt = document.createElement("span");
+    rt.className = "read-tag";
+    rt.textContent = "읽음";
+    right.appendChild(rt);
+  }
+
+  btn.appendChild(body);
+  btn.appendChild(right);
+  btn.onclick = () => openSheet(a);
+  return btn;
+}
+
+function renderNewsLists() {
+  const domAll = ARTICLES.filter(a => a.section === "domestic");
+  const ovAll = ARTICLES.filter(a => a.section === "overseas");
+
+  const domItems = activeDomCat === "전체" ? domAll : domAll.filter(a => a.cat === activeDomCat);
+  const domBox = document.getElementById("domList");
+  domBox.innerHTML = "";
+  domItems.forEach(a => domBox.appendChild(buildNewsRow(a)));
+  document.getElementById("domProgress").textContent = domAll.filter(a => isRead(a.id)).length + " / " + domAll.length + " 읽음";
+
+  const ovItems = activeOvOutlet === "전체" ? ovAll : ovAll.filter(a => a.outlet === activeOvOutlet);
+  const ovBox = document.getElementById("ovList");
+  ovBox.innerHTML = "";
+  ovItems.forEach(a => ovBox.appendChild(buildNewsRow(a)));
+  document.getElementById("ovProgress").textContent = ovAll.filter(a => isRead(a.id)).length + " / " + ovAll.length + " 읽음";
+
+  const readCount = ARTICLES.filter(a => isRead(a.id)).length;
+  document.getElementById("readProgress").textContent = readCount + " / " + ARTICLES.length + " 읽음";
+}
+
+function renderSaved() {
+  const readCount = ARTICLES.filter(a => isRead(a.id)).length;
+  const scrapItems = ARTICLES.filter(a => isScrap(a.id));
+  const memoCount = ARTICLES.filter(a => getMemo(a.id).trim().length > 0).length;
+
+  document.getElementById("statRead").textContent = readCount;
+  document.getElementById("statScrap").textContent = scrapItems.length;
+  document.getElementById("statMemo").textContent = memoCount;
+
+  const box = document.getElementById("savedList");
+  box.innerHTML = "";
+  const show = ARTICLES.filter(a => isScrap(a.id) || getMemo(a.id).trim().length > 0);
+  if (!show.length) {
+    const em = document.createElement("div");
+    em.className = "empty-msg";
+    em.textContent = "아직 스크랩하거나 메모한 기사가 없어요.\n홈에서 기사를 눌러 스크랩해 보세요.";
+    box.appendChild(em);
+    return;
+  }
+  show.forEach(a => box.appendChild(buildNewsRow(a)));
+}
+
+function renderForecast() {
+  const box = document.getElementById("forecastList");
+  box.innerHTML = "";
+  FORECAST.forEach(f => {
+    const row = document.createElement("div");
+    row.className = "fc-row";
+    row.innerHTML =
+      '<div class="fc-day"></div>' +
+      '<div class="fc-cond"></div>' +
+      '<div class="fc-pop"></div>' +
+      '<div class="fc-temp"><span class="lo"></span> / <span class="hi"></span></div>';
+    row.children[0].textContent = f.day;
+    row.children[1].textContent = f.cond;
+    row.children[2].textContent = f.pop === "0%" ? "" : f.pop;
+    row.querySelector(".lo").textContent = f.lo + "°";
+    row.querySelector(".hi").textContent = f.hi + "°";
+    box.appendChild(row);
+  });
+}
+
+function stopSpeech() {
+  try {
+    if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+  } catch {}
+}
+
+function openSheet(a) {
+  currentArticle = a;
+  document.getElementById("sheetDot").className = "dot " + (CAT_DOT[a.cat] || "econ");
+  document.getElementById("sheetCatText").textContent = a.cat;
+  document.getElementById("sheetSource").textContent = a.source;
+  document.getElementById("sheetTitle").textContent = a.title;
+  document.getElementById("sheetSummary").textContent = a.summary;
+  const pts = document.getElementById("sheetPoints");
+  pts.innerHTML = "";
+  a.points.forEach(p => {
+    const d = document.createElement("div");
+    d.textContent = "· " + p;
+    pts.appendChild(d);
+  });
+  document.getElementById("sheetMemo").value = getMemo(a.id);
+  document.getElementById("sheetLink").href = a.url;
+  document.getElementById("sheetScrapBtn").textContent = isScrap(a.id) ? "스크랩 해제" : "스크랩";
+  document.getElementById("sheetReadBtn").textContent = isRead(a.id) ? "읽음 해제" : "읽음 표시";
+  document.getElementById("sheetTtsBtn").textContent = "이 기사 읽어주기 (TTS)";
+  document.getElementById("sheetTtsMsg").style.display = "none";
+  document.getElementById("sheetBackdrop").classList.add("open");
+}
+
+function closeSheet() {
+  stopSpeech();
+  document.getElementById("sheetBackdrop").classList.remove("open");
+  currentArticle = null;
+}
+
+document.getElementById("sheetClose").onclick = closeSheet;
+document.getElementById("sheetBackdrop").onclick = (e) => {
+  if (e.target.id === "sheetBackdrop") closeSheet();
+};
+document.getElementById("sheetMemo").addEventListener("input", (e) => {
+  if (!currentArticle) return;
+  const v = e.target.value;
+  if (v.trim()) lsSet("memo_" + currentArticle.id, v);
+  else lsDel("memo_" + currentArticle.id);
+  renderSaved();
+});
+document.getElementById("sheetScrapBtn").onclick = () => {
+  if (!currentArticle) return;
+  const id = currentArticle.id;
+  if (isScrap(id)) lsDel("scrap_" + id);
+  else lsSet("scrap_" + id, "1");
+  document.getElementById("sheetScrapBtn").textContent = isScrap(id) ? "스크랩 해제" : "스크랩";
+  renderAll();
+};
+document.getElementById("sheetReadBtn").onclick = () => {
+  if (!currentArticle) return;
+  const id = currentArticle.id;
+  if (isRead(id)) lsDel("read_" + id);
+  else lsSet("read_" + id, "1");
+  document.getElementById("sheetReadBtn").textContent = isRead(id) ? "읽음 해제" : "읽음 표시";
+  renderAll();
+};
+
+// Reusable audio player helper so weather & news players stay mutually exclusive
+const allAudios = [];
+function bindPlayer(cfg) {
+  const audio = document.getElementById(cfg.audioId);
+  const playBtn = document.getElementById(cfg.playBtnId);
+  const playIcon = document.getElementById(cfg.playIconId);
+  const playLabel = document.getElementById(cfg.playLabelId);
+  const speedBtn = document.getElementById(cfg.speedBtnId);
+  const bar = document.getElementById(cfg.barId);
+  const fill = document.getElementById(cfg.fillId);
+  const timeEl = document.getElementById(cfg.timeId);
+  const noteEl = document.getElementById(cfg.noteId);
+  allAudios.push(audio);
+  speedAudios.push(audio);
+  speedButtons.push(speedBtn);
+
+  function setUI(playing) {
+    playIcon.innerHTML = playing ? '<use href="#glyph-pause"></use>' : '<use href="#glyph-play"></use>';
+    playLabel.textContent = playing ? "일시정지" : cfg.idleLabel;
+  }
+
+  playBtn.onclick = () => {
+    noteEl.style.display = "none";
+    stopSpeech();
+    if (audio.paused) {
+      allAudios.forEach(a => { if (a !== audio && !a.paused) a.pause(); });
+      const p = audio.play();
+      if (p && typeof p.catch === "function") {
+        p.catch(() => {
+          noteEl.textContent = "음성 재생을 시작하지 못했어요. 무음 모드 해제 후 다시 눌러 주세요.";
+          noteEl.style.display = "block";
+          setUI(false);
+        });
+      }
+    } else {
+      audio.pause();
+    }
+  };
+  audio.addEventListener("play", () => setUI(true));
+  audio.addEventListener("pause", () => setUI(false));
+  audio.addEventListener("ended", () => {
+    setUI(false);
+    fill.style.width = "100%";
+  });
+  audio.addEventListener("loadedmetadata", () => {
+    timeEl.textContent = "0:00 / " + fmtTime(audio.duration);
+  });
+  audio.addEventListener("timeupdate", () => {
+    const d = audio.duration || cfg.fallbackSec;
+    const pct = Math.min(100, (audio.currentTime / d) * 100);
+    fill.style.width = pct + "%";
+    bar.setAttribute("aria-valuenow", String(Math.round(pct)));
+    timeEl.textContent = fmtTime(audio.currentTime) + " / " + fmtTime(d);
+  });
+  bar.onclick = (e) => {
+    const rect = bar.getBoundingClientRect();
+    const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+    if (isFinite(audio.duration) && audio.duration > 0) {
+      audio.currentTime = ratio * audio.duration;
+    }
+  };
+  speedBtn.onclick = cycleSpeed;
+}
+
+bindPlayer({
+  audioId: "weatherAudio",
+  playBtnId: "wPlayBtn",
+  playIconId: "wPlayIcon",
+  playLabelId: "wPlayLabel",
+  speedBtnId: "wSpeedBtn",
+  barId: "wProgressBar",
+  fillId: "wProgressFill",
+  timeId: "wProgressTime",
+  noteId: "wAudioNote",
+  idleLabel: "날씨 예보 소리로 듣기",
+  fallbackSec: 38.03
+});
+bindPlayer({
+  audioId: "newsAudio",
+  playBtnId: "nPlayBtn",
+  playIconId: "nPlayIcon",
+  playLabelId: "nPlayLabel",
+  speedBtnId: "nSpeedBtn",
+  barId: "nProgressBar",
+  fillId: "nProgressFill",
+  timeId: "nProgressTime",
+  noteId: "nAudioNote",
+  idleLabel: "오늘의 뉴스 TTS 읽어주기",
+  fallbackSec: 80.07
+});
+document.getElementById("sheetTtsSpeedBtn").onclick = cycleSpeed;
+applySpeed();
+
+// Per-article TTS button (uses device SpeechSynthesis when supported, otherwise guides to news MP3)
+document.getElementById("sheetTtsBtn").onclick = () => {
+  if (!currentArticle) return;
+  const msgEl = document.getElementById("sheetTtsMsg");
+  const btn = document.getElementById("sheetTtsBtn");
+  allAudios.forEach(a => { if (!a.paused) a.pause(); });
+
+  if ("speechSynthesis" in window && typeof SpeechSynthesisUtterance !== "undefined") {
+    if (window.speechSynthesis.speaking) {
+      stopSpeech();
+      btn.textContent = "이 기사 읽어주기 (TTS)";
+      msgEl.style.display = "none";
+      return;
+    }
+    const text = currentArticle.title + ". " + currentArticle.summary + " " + currentArticle.points.join(". ");
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = "ko-KR";
+    u.rate = SPEEDS[speedIdx];
+    u.onstart = () => {
+      btn.textContent = "읽기 정지";
+      msgEl.style.display = "none";
+    };
+    u.onend = () => { btn.textContent = "이 기사 읽어주기 (TTS)"; };
+    u.onerror = () => {
+      btn.textContent = "이 기사 읽어주기 (TTS)";
+      msgEl.textContent = "이 기기에서 개별 TTS가 제한돼 있어요. 홈의 '오늘의 뉴스 TTS 읽어주기' 버튼을 이용해 주세요.";
+      msgEl.style.display = "block";
+    };
+    window.speechSynthesis.speak(u);
+  } else {
+    msgEl.textContent = "이 화면에서는 개별 기사 TTS가 지원되지 않아요. 홈의 '오늘의 뉴스 TTS 읽어주기'(전체 음성)를 눌러 들어 주세요!";
+    msgEl.style.display = "block";
+  }
+};
+
+// User-tapped location check (never called on page load)
+const locBtn = document.getElementById("locBtn");
+const locStatus = document.getElementById("locStatus");
+locBtn.onclick = () => {
+  locStatus.style.display = "block";
+  if (!navigator.geolocation) {
+    locStatus.textContent = "이 화면에서는 위치 기능을 쓸 수 없어요. 오른쪽 '위치로 음성 새로고침'을 눌러 주세요.";
+    return;
+  }
+  locStatus.textContent = "현재 위치를 확인하는 중이에요...";
+  navigator.geolocation.getCurrentPosition(
+    (pos) => {
+      const lat = pos.coords.latitude.toFixed(4);
+      const lon = pos.coords.longitude.toFixed(4);
+      lsSet("last_loc", lat + "," + lon);
+      locStatus.textContent = "현재 좌표 확인됨 (" + lat + ", " + lon + "). 다른 동네로 이동하셨으면 오른쪽 '위치로 음성 새로고침'을 눌러 새 음성 예보를 받으세요!";
+    },
+    () => {
+      locStatus.textContent = "위치 권한을 허용하지 않으셨거나 확인에 실패했어요. 기본 위치(답십리동) 예보를 보여 드려요.";
+    },
+    { enableHighAccuracy: false, timeout: 8000 }
+  );
+};
+
+// Tabs
+document.querySelectorAll(".nav-btn").forEach(btn => {
+  btn.onclick = () => {
+    const t = btn.dataset.tab;
+    try { sessionStorage.setItem("tab", t); } catch {}
+    document.querySelectorAll(".nav-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === t));
+    document.querySelectorAll(".tab-panel").forEach(p => p.classList.toggle("active", p.id === "tab-" + t));
+    window.scrollTo(0, 0);
+  };
+});
+
+function renderAll() {
+  renderDomChips();
+  renderOvChips();
+  renderNewsLists();
+  renderSaved();
+  renderForecast();
+}
+
+try {
+  const savedTab = sessionStorage.getItem("tab");
+  if (savedTab && document.getElementById("tab-" + savedTab)) {
+    document.querySelectorAll(".nav-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === savedTab));
+    document.querySelectorAll(".tab-panel").forEach(p => p.classList.toggle("active", p.id === "tab-" + savedTab));
+  }
+} catch {}
+
+renderAll();
+</script>
+</body>
+</html>

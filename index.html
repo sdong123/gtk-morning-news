@@ -929,6 +929,27 @@
   .hub *, .hub *::before, .hub *::after { transition: none !important; animation: none !important; }
 }
 /* ─── ShowDalMall 유입 허브 푸터 끝 ─── */
+/* ═══ 상단 사이트 전환 바 (3개 사이트 바로가기 · 1줄 슬림) ═══ */
+.tsw {
+  display: flex; align-items: center; justify-content: center; gap: 6px;
+  padding: calc(2px + env(safe-area-inset-top)) 10px 2px;
+  min-height: 40px;
+  background: #EBE6DC;
+  border-bottom: 1px solid #DDD5C6;
+  font-family: Pretendard, -apple-system, BlinkMacSystemFont, system-ui, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  white-space: nowrap; overflow-x: auto; scrollbar-width: none;
+}
+.tsw::-webkit-scrollbar { display: none; }
+.tsw-link {
+  flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+  min-height: 36px; padding: 0 13px; border-radius: 999px;
+  font-size: 12.5px; font-weight: 700; letter-spacing: -0.01em; line-height: 1;
+  color: #4A515C; text-decoration: none; white-space: nowrap;
+  transition: background 120ms ease-out, color 120ms ease-out, transform 100ms ease-out;
+}
+.tsw-link:active { transform: scale(.97); }
+.tsw-link[aria-current="page"] { background: #1F3A5F; color: #FFFFFF; }
+.tsw-ico { font-size: 13px; line-height: 1; font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif; }
 </style>
 </head>
 <body>
@@ -943,6 +964,13 @@
   <symbol id="glyph-repeat" viewBox="0 0 24 24"><path d="M17 2l4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></symbol>
 </svg>
 
+<!-- 상단 사이트 전환 바: START -->
+<nav class="tsw" aria-label="사이트 바로가기">
+  <a class="tsw-link" href="https://sdong123.github.io/kl-tojeong/" target="_blank" rel="noopener"><span class="tsw-ico" aria-hidden="true">🔮</span>운세</a>
+  <a class="tsw-link" href="https://sdong123.github.io/gtk-morning-news/" aria-current="page" target="_blank" rel="noopener"><span class="tsw-ico" aria-hidden="true">📰</span>아침뉴스</a>
+  <a class="tsw-link" href="https://sdong123.github.io/lotto-645/" target="_blank" rel="noopener"><span class="tsw-ico" aria-hidden="true">🎱</span>로또</a>
+</nav>
+<!-- 상단 사이트 전환 바: END -->
 <div class="wrap">
   <header class="topbar">
     <div class="brand">
@@ -996,7 +1024,7 @@
             <div id="wProgressBar" class="progress-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
               <div id="wProgressFill" class="progress-fill"></div>
             </div>
-            <div id="wProgressTime" class="progress-time">0:00 / 0:39</div>
+            <div id="wProgressTime" class="progress-time">0:00 / 0:38</div>
           </div>
           <div id="wAudioNote" class="audio-note"></div>
         </div>
@@ -1042,7 +1070,7 @@
               <div id="nProgressBar" class="progress-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
                 <div id="nProgressFill" class="progress-fill"></div>
               </div>
-              <div id="nProgressTime" class="progress-time">0:00 / 1:34</div>
+              <div id="nProgressTime" class="progress-time">0:00 / 1:39</div>
             </div>
             <div id="nAudioNote" class="audio-note"></div>
           </div>
@@ -1105,21 +1133,6 @@
   </section>
   <!-- ShowDalMall 유입 허브 푸터: START -->
   <footer class="hub tone-gtk" aria-label="다른 사이트와 쇼달몰 안내">
-    <nav class="hub-nav" aria-label="다른 사이트로 이동">
-      <a class="hub-tab" href="https://sdong123.github.io/kl-tojeong/" target="_blank" rel="noopener">
-        <span class="hub-emoji" aria-hidden="true">🔮</span>
-        <span class="hub-tab-label">오늘의 운세</span>
-      </a>
-      <a class="hub-tab" href="https://sdong123.github.io/gtk-morning-news/" aria-current="page" target="_blank" rel="noopener">
-        <span class="hub-emoji" aria-hidden="true">📰</span>
-        <span class="hub-tab-label">GTK 아침뉴스</span>
-      </a>
-      <a class="hub-tab" href="https://sdong123.github.io/lotto-645/" target="_blank" rel="noopener">
-        <span class="hub-emoji" aria-hidden="true">🎱</span>
-        <span class="hub-tab-label">로또 6/45</span>
-      </a>
-    </nav>
-
     <section class="hub-ad" aria-label="쇼달몰 추천">
       <div class="hub-ad-main">
         <span class="hub-ad-mark" role="img" aria-label="쇼달몰 로고"></span>
@@ -1610,7 +1623,7 @@ bindPlayer({
   timeId: "wProgressTime",
   noteId: "wAudioNote",
   idleLabel: "날씨 예보 소리로 듣기",
-  fallbackSec: 39.27
+  fallbackSec: 38.72
 });
 bindPlayer({
   audioId: "newsAudio",
@@ -1623,7 +1636,7 @@ bindPlayer({
   timeId: "nProgressTime",
   noteId: "nAudioNote",
   idleLabel: "오늘의 뉴스 TTS 읽어주기",
-  fallbackSec: 94.13
+  fallbackSec: 99.74
 });
 document.getElementById("sheetTtsSpeedBtn").onclick = cycleSpeed;
 applySpeed();
